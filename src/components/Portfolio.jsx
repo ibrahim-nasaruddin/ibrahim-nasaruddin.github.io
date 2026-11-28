@@ -111,4 +111,360 @@ export default function Portfolio({ articles = [] }) {
   };
 
   useEffect(() => {
-    const
+    const onKey = (e) => { if (e.key === "Escape") setLightbox(null); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  const isDark = theme === "dark";
+  const axisColor = isDark ? "#666666" : "#8A8A8A";
+  const gridColor = isDark ? "rgba(255,255,255,.07)" : "rgba(0,0,0,.06)";
+
+  const open = useCallback((href) => {
+    if (!href) return;
+    if (href.startsWith("mailto:")) window.location.href = href;
+    else window.open(href, "_blank", "noopener");
+  }, []);
+
+  const series = DOMAINS.filter((d) => d !== "Writing").map((d) => ({
+    name: d,
+    color: DOMAIN_COLOR[d],
+    data: PROJECTS.filter((p) => p.primary === d).map((p) => ({ ...p, y: p.lane })),
+  }));
+
+  const featured = PROJECTS.filter((p) => p.embed);
+  const more = PROJECTS.filter((p) => !p.embed);
+
+  return (
+    <div className={`ip-root ${theme}`} ref={revRef}>
+
+      {/* nav */}
+      <nav className="ip-nav">
+        <div className="ip-wrap ip-nav-in">
+          <a href="#" className="ip-brand">IBRAHIM_N</a>
+          <div className="ip-nav-links">
+            {NAV.map((n) => (
+              <a key={n.id} href={n.href ?? `#${n.id}`} className="ip-nav-hide">{n.label}</a>
+            ))}
+            <button className="ip-toggle" onClick={toggleTheme} aria-label="Toggle theme">
+              {isDark ? <Sun size={15} /> : <Moon size={15} />}
+            </button>
+          </div>
+        </div>
+      </nav>
+
+      {/* hero */}
+      <header className="ip-wrap ip-hero" data-section="hero" data-section-order="1">
+        <div className="ip-hero-inner ip-rev in">
+          <div className="ip-eyebrow">Sport Analytics · Singapore</div>
+          <h1 className="ip-h1">Ibrahim Nasaruddin</h1>
+          <div className="ip-role">Lecturer, School of Sports &amp; Health (Republic Polytechnic) · MSc Sport Analytics</div>
+          <p className="ip-thesis">
+            Applied performance analyst, lecturer, and strength &amp; conditioning coach working across football, badminton, netball, and athletics. I build analytical tools and reporting workflows that stay <b>human-first</b> and <b>athlete-centric</b>—supporting practitioner judgement rather than replacing it.
+          </p>
+          <div className="ip-cta-row">
+            <a
+              className="ip-btn ip-btn-pri"
+              href="#work"
+              onClick={() => track("cta_click", {
+                cta_name: "hero_primary",
+                cta_text: "View work",
+                location: "hero",
+                destination_type: "section",
+              })}
+            >View work <ArrowUpRight size={15} /></a>
+            <a
+              className="ip-btn ip-btn-ghost"
+              href="mailto:mibrahim.nsrdn@gmail.com"
+              onClick={() => track("contact_click", {
+                location: "hero",
+                method: "email",
+                label: "Get in touch",
+              })}
+            ><Mail size={15} /> Get in touch</a>
+          </div>
+        </div>
+      </header>
+
+      {/* work */}
+      <section id="work" className="ip-wrap ip-sec" data-section="work" data-section-order="2">
+        <div className="ip-sec-head ip-rev">
+          <span className="ip-sec-idx">01</span>
+          <span className="ip-sec-title">Selected work</span>
+          <span className="ip-sec-line" />
+        </div>
+
+        <div className="ip-work-chart">
+          <div className="ip-panel ip-rev">
+            <div className="ip-panel-head">
+              <div className="ip-panel-title">Project index · by domain</div>
+              <div className="ip-legend">
+                {series.map((s) => (
+                  <span key={s.name}><i style={{ background: s.color }} />{s.name.split(" ")[0]}</span>
+                ))}
+              </div>
+            </div>
+            <div style={{ width: "100%", height: 280 }}>
+              <ResponsiveContainer>
+                <ScatterChart margin={{ top: 10, right: 16, bottom: 6, left: 6 }}>
+                  <CartesianGrid stroke={gridColor} horizontal vertical={false} />
+                  <XAxis
+                    type="number" dataKey="x" domain={[-0.6, 8.6]}
+                    ticks={[0, 1, 4, 5, 6, 7, 8]} tickFormatter={(v) => MONTHS[v] || ""}
+                    tick={{ fill: axisColor, fontSize: 10, fontFamily: "IBM Plex Mono" }}
+                    axisLine={{ stroke: gridColor }} tickLine={false} interval={0}
+                  />
+                  <YAxis
+                    type="number" dataKey="y" domain={[-0.6, 2.6]}
+                    ticks={[0, 1, 2]} tickFormatter={(v) => LANES[v] || ""}
+                    tick={{ fill: axisColor, fontSize: 9.5, fontFamily: "IBM Plex Mono" }}
+                    axisLine={false} tickLine={false} width={66}
+                  />
+                  <ZAxis range={[140, 140]} />
+                  <Tooltip content={<ChartTip />} cursor={{ stroke: axisColor, strokeDasharray: "3 3" }} />
+                  {series.map((s) => (
+                    <Scatter
+                      key={s.name} name={s.name} data={s.data} fill={s.color}
+                      onClick={(pt) => {
+                        if (pt) {
+                          track("project_click", {
+                            project_name: pt.title,
+                            project_slug: pt.id,
+                            project_category: pt.primary,
+                            location: "work_chart",
+                            outbound: true,
+                          });
+                        }
+                        open(pt && pt.href);
+                      }}
+                      style={{ cursor: "pointer" }}
+                    />
+                  ))}
+                </ScatterChart>
+              </ResponsiveContainer>
+            </div>
+            <div className="ip-mono" style={{ fontSize: 10.5, color: "var(--faint)", padding: "0 6px 10px" }}>
+              Hover a point for detail · click to open the project
+            </div>
+          </div>
+        </div>
+
+        {featured.map((p, i) => (
+          <div key={p.id} className={`ip-case ip-rev ${i % 2 === 1 ? "flip" : ""}`}>
+            <div className="ip-case-text">
+              <div className="ip-case-meta" style={{ color: DOMAIN_COLOR[p.primary] }}>{p.primary}</div>
+              <div className="ip-case-meta">{p.date} · {p.tags.join(" / ")}</div>
+              <h3 className="ip-case-title">{p.title}</h3>
+              <p className="ip-case-desc">{p.blurb}</p>
+              <a
+                className="ip-case-link"
+                href={p.href}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => track("project_click", {
+                  project_name: p.title,
+                  project_slug: p.id,
+                  project_category: p.primary,
+                  location: "case_study",
+                  outbound: true,
+                })}
+              >
+                Open live app <ArrowUpRight size={15} />
+              </a>
+            </div>
+            <div className="ip-case-demo">
+              <div className="ip-demo-bar">
+                <em>{p.demoLabel}</em>
+              </div>
+              <iframe className="ip-demo-frame" src={p.embed} title={p.title} loading="lazy" />
+            </div>
+          </div>
+        ))}
+
+        <h4 className="ip-more-h">More work</h4>
+        <div className="ip-more">
+          {more.map((p) => (
+            <a
+              key={p.id}
+              className="ip-more-item ip-rev"
+              href={p.href}
+              target={p.href.startsWith("mailto:") ? undefined : "_blank"}
+              rel="noopener noreferrer"
+              onClick={() => track("project_click", {
+                project_name: p.title,
+                project_slug: p.id,
+                project_category: p.primary,
+                location: "more_work",
+                outbound: !p.href.startsWith("mailto:"),
+              })}
+            >
+              <span className="ip-more-title">{p.title}</span>
+              <span className="ip-more-meta">{p.primary} · {p.date}</span>
+              <span className="ip-more-cta">{p.cta} <ArrowUpRight size={13} /></span>
+            </a>
+          ))}
+        </div>
+      </section>
+
+      {/* gallery */}
+      <section id="gallery" className="ip-wrap ip-sec" data-section="gallery" data-section-order="3">
+        <div className="ip-sec-head ip-rev">
+          <span className="ip-sec-idx">02</span>
+          <span className="ip-sec-title">Gallery</span>
+          <span className="ip-sec-line" />
+        </div>
+        <div className="ip-gal-grid">
+          {GALLERY.map((g, i) => {
+            const Icon = ICON_MAP[g.iconName];
+            return (
+              <figure
+                key={g.title}
+                className={`ip-gal-item ip-rev ${g.feature ? "feature" : ""}`}
+                onClick={() => setLightbox(i)}
+              >
+                <div className="ip-gal-thumb">
+                  {g.img ? <img src={g.img} alt={g.title} /> : <Icon size={g.feature ? 40 : 32} />}
+                  <span className="ip-gal-cat">{g.cat}</span>
+                  <Maximize2 className="ip-gal-zoom" size={24} />
+                </div>
+                <figcaption className="ip-gal-cap">
+                  <div className="ip-gal-title">{g.title}</div>
+                  <div className="ip-gal-sub">{g.caption}</div>
+                </figcaption>
+              </figure>
+            );
+          })}
+        </div>
+        <div className="ip-gal-hint">Click any tile to expand</div>
+      </section>
+
+      {/* writing / articles */}
+      {articles.length > 0 && (
+        <section id="articles" className="ip-wrap ip-sec" data-section="articles" data-section-order="4">
+          <div className="ip-sec-head ip-rev">
+            <span className="ip-sec-idx">03</span>
+            <span className="ip-sec-title">Writing</span>
+            <span className="ip-sec-line" />
+          </div>
+          <div className="ip-art-grid">
+            {articles.map((a) => (
+              <a
+                key={a.href}
+                className="ip-art-card ip-rev"
+                href={a.href}
+                onClick={() => track("article_click", {
+                  article_title: a.title,
+                  location: "articles_section",
+                  outbound: false,
+                })}
+              >
+                <div className="ip-art-img">
+                  {a.img
+                    ? <img src={a.img} alt="" loading="lazy" />
+                    : <LineChart size={28} />
+                  }
+                </div>
+                <div className="ip-art-body">
+                  <div className="ip-art-date">{a.date}</div>
+                  <div className="ip-art-title">{a.title}</div>
+                  <div className="ip-art-desc">{a.desc}</div>
+                  <span className="ip-art-cta">Read on Substack <ArrowUpRight size={13} /></span>
+                </div>
+              </a>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* experience + education */}
+      <section id="path" className="ip-wrap ip-sec" data-section="experience" data-section-order="5">
+        <div className="ip-sec-head ip-rev">
+          <span className="ip-sec-idx">04</span>
+          <span className="ip-sec-title">Experience</span>
+          <span className="ip-sec-line" />
+        </div>
+        <div className="ip-tl ip-rev">
+          {EXPERIENCE.map((e) => (
+            <div className="ip-tl-item" key={e.org + e.role}>
+              <div className="ip-tl-time">{e.time}</div>
+              <div className="ip-tl-role">{e.role}</div>
+              <div className="ip-tl-org">{e.org}</div>
+              <div className="ip-tl-note">{e.note}</div>
+            </div>
+          ))}
+        </div>
+        <div className="ip-two" style={{ marginTop: 40 }}>
+          <div className="ip-rev">
+            <h3 className="ip-skills-h">Education</h3>
+            {EDUCATION.map((ed) => (
+              <div className="ip-edu" key={ed.school}>
+                <div className="deg">{ed.degree}</div>
+                <div className="sch">{ed.school} · <span className="tm">{ed.time}</span></div>
+                <div className="nt">{ed.note}</div>
+              </div>
+            ))}
+          </div>
+          <div className="ip-rev">
+            <h3 className="ip-skills-h">Toolkit</h3>
+            <div className="ip-skill-row">
+              {SKILLS.map((s) => <span className="ip-skill" key={s}>{s}</span>)}
+            </div>
+            <h3 className="ip-skills-h">Currently learning</h3>
+            <div className="ip-skill-row">
+              {LEARNING.map((s) => <span className="ip-skill learn" key={s}>{s}</span>)}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* footer / contact */}
+      <footer className="ip-wrap ip-foot" data-section="contact" data-section-order="6">
+        <div className="ip-foot-grid">
+          <div className="ip-rev">
+            <h3>Get in touch.</h3>
+            <a
+              className="em"
+              href="mailto:mibrahim.nsrdn@gmail.com"
+              onClick={() => track("contact_click", {
+                location: "footer",
+                method: "email",
+                label: "mibrahim.nsrdn@gmail.com",
+              })}
+            >mibrahim.nsrdn@gmail.com</a>
+          </div>
+          <div className="ip-socials ip-rev">
+            {SOCIALS.map((s) => {
+              const icons = { GitHub: GithubIcon, LinkedIn: LinkedinIcon, X: TwitterIcon, Instagram: InstagramIcon };
+              const Icon = icons[s.label];
+              return (
+                <a key={s.label} className="ip-soc" href={s.href} target="_blank" rel="noopener" aria-label={s.label}>
+                  {Icon && <Icon size={18} />}
+                </a>
+              );
+            })}
+          </div>
+        </div>
+        <div className="ip-foot-note">© 2026 Ibrahim Nasaruddin · References on request</div>
+      </footer>
+
+      {lightbox !== null && (
+        <div className="ip-lb" onClick={() => setLightbox(null)}>
+          <button className="ip-lb-close" onClick={() => setLightbox(null)} aria-label="Close">
+            <X size={18} />
+          </button>
+          <div className="ip-lb-card" onClick={(e) => e.stopPropagation()}>
+            <div className="ip-lb-thumb">
+              {GALLERY[lightbox].img
+                ? <img src={GALLERY[lightbox].img} alt={GALLERY[lightbox].title} />
+                : (() => { const Icon = ICON_MAP[GALLERY[lightbox].iconName]; return <Icon size={56} />; })()}
+            </div>
+            <div className="ip-lb-cap">
+              <div className="ip-lb-title">{GALLERY[lightbox].title}</div>
+              <div className="ip-lb-sub">{GALLERY[lightbox].caption}</div>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

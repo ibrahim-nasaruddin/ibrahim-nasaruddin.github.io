@@ -1,27 +1,42 @@
 ---
 import '../styles/global.css';
-import Portfolio from '../components/Portfolio.jsx';
+import {
+  DOMAINS, DOMAIN_COLOR, PROJECTS, EXPERIENCE, EDUCATION, SKILLS, LEARNING, SOCIALS,
+} from '../data/index.js';
 import { fetchArticles } from '../lib/feed.js';
-
-const gaId = import.meta.env.PUBLIC_GA_ID;
 
 let articles = [];
 try {
   articles = await fetchArticles();
 } catch {
-  // articles stays []
+  articles = [];
 }
+
+const filterDomains = DOMAINS.filter((d) => d !== 'Writing');
+const gaId = import.meta.env.PUBLIC_GA_ID;
 ---
 
 <!doctype html>
-<html lang="en">
+<html lang="en" class="dark">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="description" content="Ibrahim Nasaruddin — Sport Analytics portfolio. Projects spanning football analytics, performance science, and machine learning in sport." />
+    <meta name="description" content="Ibrahim Nasaruddin — Sport Analytics archive. Projects, tools, and research in football analytics and performance science." />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link rel="icon" type="image/x-icon" href="/favicon.ico" />
-    <title>Ibrahim Nasaruddin · Sport Analytics</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
+    <title>Ibrahim Nasaruddin · Technical Archive</title>
+
+    <script is:inline>
+      if (localStorage.getItem('ip-theme') === 'light') {
+        document.documentElement.classList.remove('dark');
+      }
+    </script>
+
     {gaId && import.meta.env.PROD && (
       <>
         <script is:inline async src={`https://www.googletagmanager.com/gtag/js?id=${gaId}`}></script>
@@ -35,7 +50,189 @@ try {
       </>
     )}
   </head>
-  <body style="margin:0;padding:0;">
-    <Portfolio articles={articles} client:load />
+  <body>
+    <div class="ta-shell">
+      <!-- Utility Header -->
+      <header class="ta-header">
+        <div class="ta-id">
+          <h1>Ibrahim Nasaruddin</h1>
+          <p class="ta-bio">
+            Lecturer in the School of Sports &amp; Health (Republic Polytechnic) and MSc Sport Analytics graduate.
+            Building applied analytical workflows across football, badminton, netball, and athletics.
+          </p>
+        </div>
+        <div class="ta-meta-box">
+          <div class="ta-meta-row"><span>LOC</span><span>Singapore</span></div>
+          <div class="ta-meta-row"><span>MAIL</span><a href="mailto:mibrahim.nsrdn@gmail.com">mibrahim.nsrdn@gmail.com</a></div>
+          <div class="ta-meta-row">
+            <span>LINKS</span>
+            <span class="ta-links">
+              {SOCIALS.map((s) => (
+                <a href={s.href} target="_blank" rel="noopener noreferrer">{s.label}</a>
+              ))}
+            </span>
+          </div>
+          <div class="ta-meta-row">
+            <span>MODE</span>
+            <button id="theme-btn" class="ta-btn-inline" type="button">Toggle Light/Dark</button>
+          </div>
+        </div>
+      </header>
+
+      <!-- Project Ledger -->
+      <section class="ta-sec">
+        <div class="ta-bar">
+          <div class="ta-sec-label">01 / PROJECT LEDGER (<span id="row-count">{PROJECTS.length}</span>)</div>
+          <div class="ta-filters" role="group" aria-label="Filter by domain">
+            <button class="ta-filter is-active" data-filter="all" type="button">All</button>
+            {filterDomains.map((d) => (
+              <button class="ta-filter" data-filter={d} type="button">{d}</button>
+            ))}
+          </div>
+        </div>
+
+        <div class="ta-table">
+          <div class="ta-thead">
+            <span>Date</span>
+            <span>Domain</span>
+            <span>Project</span>
+            <span class="ta-hide-sm">Stack</span>
+            <span class="ta-right">Detail</span>
+          </div>
+
+          {PROJECTS.map((p) => (
+            <details class="ta-row" data-domain={p.primary}>
+              <summary class="ta-summary">
+                <span class="ta-mono ta-dim">{p.date}</span>
+                <span class="ta-mono" style={`color: ${DOMAIN_COLOR[p.primary]}`}>{p.primary}</span>
+                <span class="ta-proj-title">{p.title}</span>
+                <span class="ta-mono ta-dim ta-hide-sm">{p.tags ? p.tags.join(', ') : '—'}</span>
+                <span class="ta-mono ta-right ta-expand-label">+</span>
+              </summary>
+
+              <div class="ta-drawer">
+                <div class="ta-drawer-info">
+                  <p>{p.blurb || 'Applied sport analytics project.'}</p>
+                  <div class="ta-drawer-actions">
+                    <a
+                      href={p.href}
+                      target={p.href.startsWith('mailto:') ? undefined : '_blank'}
+                      rel="noopener noreferrer"
+                      class="ta-action-link"
+                    >
+                      {p.cta || 'Open project'} ↗
+                    </a>
+                  </div>
+                </div>
+
+                {p.embed && (
+                  <div class="ta-drawer-embed">
+                    <div class="ta-embed-cap">{p.demoLabel || p.title}</div>
+                    <iframe src={p.embed} title={p.title} loading="lazy"></iframe>
+                  </div>
+                )}
+              </div>
+            </details>
+          ))}
+        </div>
+      </section>
+
+      <!-- Writing Ledger -->
+      {articles.length > 0 && (
+        <section class="ta-sec">
+          <div class="ta-bar">
+            <div class="ta-sec-label">02 / WRITING ({articles.length})</div>
+          </div>
+          <div class="ta-table">
+            {articles.map((a) => (
+              <a href={a.href} class="ta-simple-row">
+                <span class="ta-mono ta-dim">{a.date}</span>
+                <span class="ta-proj-title">{a.title}</span>
+                <span class="ta-mono ta-right ta-signal">Read ↗</span>
+              </a>
+            ))}
+          </div>
+        </section>
+      )}
+
+      <!-- Background Ledger -->
+      <section class="ta-sec">
+        <div class="ta-bar">
+          <div class="ta-sec-label">03 / BACKGROUND &amp; TOOLKIT</div>
+        </div>
+
+        <div class="ta-bg-grid">
+          <div>
+            <div class="ta-sub-label">Experience</div>
+            <div class="ta-table">
+              {EXPERIENCE.map((e) => (
+                <div class="ta-cv-row">
+                  <span class="ta-mono ta-dim">{e.time}</span>
+                  <div>
+                    <div class="ta-proj-title">{e.role} · <span class="ta-dim">{e.org}</span></div>
+                    <div class="ta-cv-note">{e.note}</div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div>
+            <div class="ta-sub-label">Education</div>
+            <div class="ta-table" style="margin-bottom: 32px;">
+              {EDUCATION.map((ed) => (
+                <div class="ta-cv-row">
+                  <span class="ta-mono ta-dim">{ed.time}</span>
+                  <div>
+                    <div class="ta-proj-title">{ed.degree}</div>
+                    <div class="ta-cv-note">{ed.school} — {ed.note}</div>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <div class="ta-sub-label">Toolkit</div>
+            <p class="ta-mono ta-stack-list">{SKILLS.join(' · ')}</p>
+
+            <div class="ta-sub-label" style="margin-top: 20px;">Currently Learning</div>
+            <p class="ta-mono ta-stack-list ta-signal">{LEARNING.join(' · ')}</p>
+          </div>
+        </div>
+      </section>
+
+      <footer class="ta-footer">
+        <span>© 2026 Ibrahim Nasaruddin</span>
+        <span>References on request</span>
+      </footer>
+    </div>
+
+    <script is:inline>
+      // Theme toggle
+      document.getElementById('theme-btn')?.addEventListener('click', () => {
+        const isDark = document.documentElement.classList.toggle('dark');
+        localStorage.setItem('ip-theme', isDark ? 'dark' : 'light');
+      });
+
+      // Domain filter
+      const buttons = document.querySelectorAll('.ta-filter');
+      const rows = document.querySelectorAll('.ta-row');
+      const countEl = document.getElementById('row-count');
+
+      buttons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const target = btn.dataset.filter;
+          buttons.forEach((b) => b.classList.remove('is-active'));
+          btn.classList.add('is-active');
+
+          let visible = 0;
+          rows.forEach((row) => {
+            const match = target === 'all' || row.dataset.domain === target;
+            row.style.display = match ? '' : 'none';
+            if (match) visible++;
+          });
+          if (countEl) countEl.textContent = String(visible);
+        });
+      });
+    </script>
   </body>
 </html>

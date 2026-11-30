@@ -160,7 +160,7 @@ export default function Portfolio({ articles = [] }) {
           <h1 className="ip-h1">Ibrahim Nasaruddin</h1>
           <div className="ip-role">Lecturer, School of Sports &amp; Health (Republic Polytechnic) · MSc Sport Analytics</div>
           <p className="ip-thesis">
-            Applied performance analyst, lecturer, and strength &amp; conditioning coach working across football, badminton, netball, and athletics. I build analytical tools and reporting workflows that stay <b>human-first</b> and <b>athlete-centric</b>—supporting practitioner judgement rather than replacing it.
+            Applied performance analyst, lecturer, and strength &amp; conditioning coach. I built analytical tools and reporting workflows that stay <b>human-first</b> and <b>athlete-centric</b>—supporting practitioner judgement for data-informed decision-making.
           </p>
           <div className="ip-cta-row">
             <a
